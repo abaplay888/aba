@@ -11,63 +11,19 @@
 <meta name="apple-mobile-web-app-title" content="ABAPLAY">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#122f27}iframe{display:block;border:0;width:100%;height:100vh;height:100dvh;background:#fff}</style>
-<style>
-.push-toggle{position:fixed;z-index:1000;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));border:1px solid #59f5ae;border-radius:24px;background:#122f27;color:#fff;min-height:44px;padding:10px 14px;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 2px 12px #0006;cursor:pointer}
-.push-toggle[hidden]{display:none!important}.push-toggle:focus-visible{outline:3px solid #fff;outline-offset:2px}.push-toggle:disabled{opacity:.65;cursor:default}
-</style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 window.OneSignalDeferred.push(async function(OneSignal) {
-  const toggle = document.getElementById("push-toggle");
   try {
     await OneSignal.init({ appId: "ec92075e-bb02-484a-822c-40a77cbde1bf" });
-    if (!OneSignal.Notifications.isPushSupported()) return;
-    const sub = OneSignal.User.PushSubscription;
-    function refresh() {
-      const subscribed = Boolean(OneSignal.Notifications.permission && sub.optedIn);
-      toggle.textContent = subscribed ? "🔔 แจ้งเตือน: เปิด" : "🔔 เปิดแจ้งเตือน";
-      toggle.setAttribute("aria-pressed", String(subscribed));
-      toggle.title = subscribed ? "แตะเพื่อหยุดรับการแจ้งเตือน" : "แตะเพื่อเปิดรับการแจ้งเตือน";
-    }
-    sub.addEventListener("change", refresh);
-    OneSignal.Notifications.addEventListener("permissionChange", refresh);
-    window.addEventListener("focus", refresh);
-    refresh();
-    toggle.hidden = false;
-    toggle.disabled = false;
-    toggle.addEventListener("click", async function() {
-      if (toggle.disabled) return;
-      const subscribed = Boolean(OneSignal.Notifications.permission && sub.optedIn);
-      if (subscribed && !window.confirm("ปิดการรับการแจ้งเตือนจาก ABAPLAY หรือไม่?")) return;
-      if (!subscribed && typeof Notification !== "undefined" && Notification.permission === "denied") {
-        alert("การแจ้งเตือนถูกปิดไว้ในเบราว์เซอร์หรือการตั้งค่ามือถือ กรุณาเปิดสิทธิ์การแจ้งเตือนของ ABAPLAY ก่อน");
-        return;
-      }
-      toggle.disabled = true;
-      try {
-        if (subscribed) {
-          await sub.optOut();
-        } else {
-          // เรียกจากการแตะปุ่มโดยตรงเพื่อรักษา user gesture บน iPhone
-          await sub.optIn();
-        }
-      } catch (error) {
-        console.warn("ABAPLAY notifications:", error);
-        alert("ไม่สามารถเปลี่ยนการตั้งค่าการแจ้งเตือนได้ กรุณาลองใหม่อีกครั้ง");
-      } finally {
-        refresh();
-        toggle.disabled = false;
-      }
-    });
+    // Permission prompts are configured in the OneSignal dashboard.
   } catch (error) {
     console.warn("ABAPLAY OneSignal initialization:", error);
-    // หาก SDK ไม่พร้อม ให้เว็บไซต์เดิมใช้งานต่อได้ตามปกติ
   }
 });
 </script>
 </head>
 <body><iframe src="https://abaplay.me/th/login" title="ABAPLAY" allow="clipboard-write; fullscreen; web-share"></iframe>
-<button id="push-toggle" class="push-toggle" type="button" aria-pressed="false" hidden disabled>🔔 เปิดแจ้งเตือน</button>
 </body>
 </html>
