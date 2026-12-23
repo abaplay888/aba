@@ -48,15 +48,15 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
 </div>
 
 <section id="android" hidden>
-<button class="btn" id="install">ติดตั้ง</button>
-<div class="card" id="manual" hidden>
-<h2 id="manualTitle">หรือติดตั้งจากเมนูของเบราว์เซอร์</h2>
+<a class="btn" id="install" href="ABAPLAY.apk" download="ABAPLAY.apk">ดาวน์โหลดและติดตั้ง ABAPLAY</a>
+<p class="sub" id="androidHint" role="status">เมื่อดาวน์โหลดเสร็จ ให้เปิดไฟล์ APK เพื่อยืนยันการติดตั้ง</p>
+<div class="card">
+<h2>วิธีติดตั้ง Android</h2>
 <ol>
-<li><span>แตะเมนู <b>⋮</b> มุมขวาบนของ Chrome</span></li>
-<li><span>แตะ <b>เพิ่มลงในหน้าจอหลัก</b> หรือ <b>ติดตั้งแอป</b></span></li>
-<li><span>แตะ <b>ติดตั้ง</b> เพื่อยืนยัน</span></li>
+<li><span>เปิดไฟล์ <b>ABAPLAY.apk</b> ที่ดาวน์โหลดเสร็จแล้ว</span></li>
+<li><span>หากระบบถาม ให้ตรวจสอบและอนุญาตการติดตั้งจากแหล่งนี้</span></li>
+<li><span>กด <b>ติดตั้ง</b> แล้วเปิด ABAPLAY จากหน้าจอหลัก</span></li>
 </ol>
-<p class="note">ถ้าเคยติดตั้งแล้ว มองหาไอคอน ABAPLAY บนหน้าจอได้เลย</p>
 </div>
 </section>
 
@@ -70,7 +70,8 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
 </section>
 
 <section id="inapp" hidden>
-<a class="btn" id="openOut" hidden>เปิดใน Chrome เพื่อติดตั้ง</a>
+<a class="btn" id="openOut" hidden>ติดตั้ง</a>
+<p class="sub" id="openOutHint" hidden>เปิด Chrome เพื่อดาวน์โหลดไฟล์ติดตั้ง หากยังไม่เปิด ให้เลือกเปิดในเบราว์เซอร์จากเมนูของแอป</p>
 <div class="card" id="openIos" hidden>
 <h2>เปิดหน้านี้ใน Safari ก่อน</h2>
 <p>แตะเมนูของแอปนี้ (••• หรือปุ่มแชร์) แล้วเลือก <b>เปิดในเบราว์เซอร์</b> หรือคัดลอกลิงก์ไปวางใน Safari</p>
@@ -99,11 +100,12 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
       ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
       inapp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(ua),
       link=location.origin+location.pathname;
+  var chromeIntent='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
   if(inapp&&(android||ios)){
     show('inapp');
     if(android){
-      $('openOut').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
-      show('openOut');
+      $('openOut').href=chromeIntent;
+      show('openOut');show('openOutHint');
     }else{
       show('openIos');
       $('copy').onclick=function(){
@@ -116,25 +118,14 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
   if(ios){show('ios');return}
   if(!android){show('desktop');return}
   show('android');
-  var ev=null,btn=$('install'),waiting=false;
-  addEventListener('beforeinstallprompt',function(e){
-    e.preventDefault();ev=e;btn.disabled=false;
-    btn.textContent=waiting?'พร้อมแล้ว แตะเพื่อติดตั้ง':'ติดตั้ง';
-  });
-  btn.onclick=function(){
-    if(ev){
-      var e=ev;ev=null;e.prompt();
-      e.userChoice.then(function(r){if(r.outcome!=='accepted')show('manual')});
-    }else{
-      // Chrome ยังไม่พร้อมแสดงหน้าต่างติดตั้ง: แสดงวิธีผ่านเมนูไปก่อน
-      waiting=true;btn.disabled=true;btn.textContent='กำลังเตรียมการติดตั้ง…';
-      $('manualTitle').textContent='ไม่อยากรอ ติดตั้งจากเมนูได้เลย';
-      show('manual');
-      setTimeout(function(){if(!ev&&btn.disabled)btn.hidden=true},40000);
-      addEventListener('beforeinstallprompt',function(){btn.hidden=false});
-    }
-  };
-  addEventListener('appinstalled',function(){hide('android');show('done')});
+  // การเข้า URL ผ่าน QR ยังเปิดหน้าเว็บก่อนเสมอ
+  // ลองเริ่มดาวน์โหลด APK อัตโนมัติหนึ่งครั้งจากลิงก์ QR
+  // หากเบราว์เซอร์ไม่อนุญาต ผู้ใช้ยังสามารถแตะปุ่มดาวน์โหลดได้
+  if(new URLSearchParams(location.search).get('openExternalBrowser')==='1'){
+    setTimeout(function(){
+      location.assign(new URL('ABAPLAY.apk',location.href).href);
+    },650);
+  }
 })();
 </script>
 </body>
