@@ -48,7 +48,8 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
 </div>
 
 <section id="android" hidden>
-<button class="btn" id="install">ติดตั้ง</button>
+<button type="button" class="btn" id="install">ติดตั้ง</button>
+<p class="sub" id="androidHint" role="status" hidden></p>
 <div class="card" id="manual" hidden>
 <h2 id="manualTitle">หรือติดตั้งจากเมนูของเบราว์เซอร์</h2>
 <ol>
@@ -57,6 +58,7 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
 <li><span>แตะ <b>ติดตั้ง</b> เพื่อยืนยัน</span></li>
 </ol>
 <p class="note">ถ้าเคยติดตั้งแล้ว มองหาไอคอน ABAPLAY บนหน้าจอได้เลย</p>
+<a class="btn" id="androidChrome" hidden>เปิดใน Chrome</a>
 </div>
 </section>
 
@@ -70,7 +72,8 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
 </section>
 
 <section id="inapp" hidden>
-<a class="btn" id="openOut" hidden>เปิดใน Chrome เพื่อติดตั้ง</a>
+<a class="btn" id="openOut" hidden>ติดตั้ง</a>
+<p class="sub" id="openOutHint" hidden>เปิด Chrome เพื่อติดตั้ง หากยังไม่เปิด ให้เลือกเปิดในเบราว์เซอร์จากเมนูของแอป</p>
 <div class="card" id="openIos" hidden>
 <h2>เปิดหน้านี้ใน Safari ก่อน</h2>
 <p>แตะเมนูของแอปนี้ (••• หรือปุ่มแชร์) แล้วเลือก <b>เปิดในเบราว์เซอร์</b> หรือคัดลอกลิงก์ไปวางใน Safari</p>
@@ -99,11 +102,12 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
       ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
       inapp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(ua),
       link=location.origin+location.pathname;
+  var chromeIntent='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
   if(inapp&&(android||ios)){
     show('inapp');
     if(android){
-      $('openOut').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
-      show('openOut');
+      $('openOut').href=chromeIntent;
+      show('openOut');show('openOutHint');
     }else{
       show('openIos');
       $('copy').onclick=function(){
@@ -115,24 +119,35 @@ li svg{width:22px;height:22px;vertical-align:-5px;color:#0f6b52}
   }
   if(ios){show('ios');return}
   if(!android){show('desktop');return}
+  // แสดงปุ่มติดตั้งทันที ไม่รอ beforeinstallprompt
   show('android');
-  var ev=null,btn=$('install'),waiting=false;
+  var ev=null,btn=$('install'),hint=$('androidHint'),busy=false;
+  $('androidChrome').href=chromeIntent;
+  function manual(){
+    show('manual');show('androidHint');
+    hint.textContent='หากหน้าต่างติดตั้งยังไม่แสดง ให้ใช้เมนูของ Chrome ด้านล่าง';
+    // เผื่อหน้าสแกน QR เปิดเป็นเบราว์เซอร์ย่อย
+    show('androidChrome');
+  }
   addEventListener('beforeinstallprompt',function(e){
-    e.preventDefault();ev=e;btn.disabled=false;
-    btn.textContent=waiting?'พร้อมแล้ว แตะเพื่อติดตั้ง':'ติดตั้ง';
-  });
-  btn.onclick=function(){
-    if(ev){
-      var e=ev;ev=null;e.prompt();
-      e.userChoice.then(function(r){if(r.outcome!=='accepted')show('manual')});
-    }else{
-      // Chrome ยังไม่พร้อมแสดงหน้าต่างติดตั้ง: แสดงวิธีผ่านเมนูไปก่อน
-      waiting=true;btn.disabled=true;btn.textContent='กำลังเตรียมการติดตั้ง…';
-      $('manualTitle').textContent='ไม่อยากรอ ติดตั้งจากเมนูได้เลย';
-      show('manual');
-      setTimeout(function(){if(!ev&&btn.disabled)btn.hidden=true},40000);
-      addEventListener('beforeinstallprompt',function(){btn.hidden=false});
+    e.preventDefault();ev=e;
+    if(!busy){btn.disabled=false;btn.textContent='ติดตั้ง';}
+    if(!$('manual').hidden){
+      hint.textContent='พร้อมติดตั้งแล้ว แตะปุ่มติดตั้งอีกครั้ง';
     }
+  });
+  btn.onclick=async function(){
+    if(busy)return;
+    if(!ev){manual();return;}
+    var e=ev;ev=null;busy=true;btn.disabled=true;
+    try{
+      var res=await e.prompt();
+      var choice=res&&res.outcome?res:await e.userChoice;
+      if(choice&&choice.outcome==='accepted'){
+        hide('android');show('done');
+      }else{manual();}
+    }catch(err){manual();}
+    finally{busy=false;btn.disabled=false;}
   };
   addEventListener('appinstalled',function(){hide('android');show('done')});
 })();
